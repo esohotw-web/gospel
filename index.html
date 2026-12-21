@@ -1087,7 +1087,15 @@
     .form-input,.date-input { font-size:16px; min-width:0; max-width:100%; }
     .site-header { padding-top:env(safe-area-inset-top); }
     .main-container { padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); }
-    .quick-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+    /* V3.2：預設折疊進階功能，保留原有六個工具及觸控尺寸。 */
+    .advanced-options { margin:0 0 12px; }
+    .advanced-summary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:9px 14px; list-style:none; cursor:pointer; border:1px solid var(--stone-200); border-radius:999px; background:var(--paper); color:var(--stone-700); font-size:14px; font-weight:600; }
+    .advanced-summary::-webkit-details-marker { display:none; }
+    .advanced-summary::after { content:""; height:8px; width:8px; flex-shrink:0; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); }
+    .advanced-options[open] .advanced-summary::after { transform:translateY(2px) rotate(225deg); }
+    .advanced-summary:focus-visible { outline:2px solid var(--sage-600); outline-offset:3px; }
+    .quick-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:8px 0 0; }
+    .advanced-options:not([open]) > .quick-tools { display:none; }
     .quick-tools button { font-size:13px; white-space:normal; padding:7px; }
     .plan-box { background:var(--parchment); padding:10px 12px; border-radius:12px; margin-bottom:10px; }
     .plan-box .plan-notice { margin:0; font-size:13px; }
@@ -1197,14 +1205,17 @@
       </button>
     </div>
 
-    <div class="quick-tools" aria-label="靈修工具">
+    <details class="advanced-options" id="advanced-options">
+      <summary class="advanced-summary">進階選項</summary>
+      <div class="quick-tools" aria-label="靈修工具">
       <button type="button" id="btn-favorites" class="btn-pill">♡ 我的收藏 <span id="favorite-count">0</span></button>
       <button type="button" id="btn-review" class="btn-pill">每月回顧</button>
       <button type="button" id="btn-backup" class="btn-pill">備份與設定</button>
       <button type="button" id="btn-calendar" class="btn-pill">完成日曆</button>
       <button type="button" id="btn-practice" class="btn-pill">背誦練習</button>
       <button type="button" id="btn-plan" class="btn-pill">起始日期</button>
-    </div>
+      </div>
+    </details>
     <div id="line-notice" class="notice-banner hidden">目前在 LINE 內開啟。建議使用右上角選單「用其他瀏覽器開啟」，固定使用 Safari 或 Chrome，避免兩個瀏覽環境的紀錄不同。</div>
     <div id="update-notice" class="notice-banner hidden" role="status">有新版本可使用。您的本機紀錄不會因正常更新而清除。<button type="button" id="btn-update" class="btn-pill">更新網頁</button></div>
     <div class="plan-box"><p id="plan-notice" class="plan-notice"></p></div>
@@ -1282,8 +1293,8 @@
           <textarea id="reflection-note" rows="3" maxlength="500" class="note-textarea"
             placeholder="寫下今天手抄時的感動、領受的應許，或想學習的態度..."></textarea>
           <div id="note-count" class="verses-hint" style="text-align:right;margin-top:4px">0 / 500</div>
+          <p class="verses-hint" style="margin:4px 0 0">有填寫心得時，將一併顯示於分享圖卡及 LINE 文字。</p>
         </div>
-        <label class="small-check"><input type="checkbox" id="include-note">分享時包含心得（取消勾選仍會保留本機紀錄）</label>
         <div class="completion-row">
           <span id="daily-status" class="status-chip">尚未開始</span>
           <button type="button" id="btn-complete" class="complete-button">完成今日手抄</button>
@@ -1313,7 +1324,7 @@
         <span class="desktop-long">直接傳送文字到 LINE</span><span class="mobile-short">LINE 文字</span>
       </button>
     </div>
-    <p class="version-footer">V3.1 · 每日一頁，與主同行</p>
+    <p class="version-footer">V3.2 · 每日一頁，與主同行</p>
   </main>
 
   <!-- 首次進入 / 修改個人資料彈窗 -->
@@ -3472,7 +3483,6 @@
     let savedRecords = loaded.records;
     let userProfile = loaded.profile;
     let favorites = loaded.favorites;
-    let includeNote = loaded.includeNote;
     let personalStart = loaded.startDate;
     let planConfigured = loaded.planConfigured;
     let fontSize = loaded.fontSize;
@@ -3560,14 +3570,13 @@
       return { version: DATA_VERSION, startDate, planConfigured: raw.version !== DATA_VERSION || raw.planConfigured === true,
         records, profile: normalizeProfile(raw.profile),
         favorites: Array.isArray(raw.favorites) ? [...new Set(raw.favorites.filter(id => VERSE_INDEX.has(id)))] : [],
-        includeNote: raw.includeNote ?? false,
         fontSize: [16,18,21,24].includes(raw.fontSize)?raw.fontSize:18,
         theme: raw.theme==='dark'?'dark':'light',
         lastBackup: validISO(raw.lastBackup)?raw.lastBackup:'', speechEnabled: raw.speechEnabled !== false };
     }
-    function getData() { return { version: DATA_VERSION, startDate:personalStart, planConfigured, records: savedRecords, profile: userProfile, favorites, includeNote, fontSize, theme, lastBackup, speechEnabled }; }
+    function getData() { return { version: DATA_VERSION, startDate:personalStart, planConfigured, records: savedRecords, profile: userProfile, favorites, fontSize, theme, lastBackup, speechEnabled }; }
     function loadData() {
-      const blank = { version: DATA_VERSION, startDate:START_DATE_STR, planConfigured:false, records: {}, profile: null, favorites: [], includeNote: false, fontSize:18, theme:'light', lastBackup:'', speechEnabled:true };
+      const blank = { version: DATA_VERSION, startDate:START_DATE_STR, planConfigured:false, records: {}, profile: null, favorites: [], fontSize:18, theme:'light', lastBackup:'', speechEnabled:true };
       try {
         const raw = localStorage.getItem(DATA_KEY);
         if (raw !== null) {
@@ -3992,7 +4001,6 @@
       renderTouchButtons(record.touchLevel);
       renderMemorizeButtons(record.memorizeCount);
       elNoteInput.value = record.note || '';
-      document.getElementById('include-note').checked = includeNote;
       updateDateBounds();
       updatePlanNotice();
       updateProgressStats();
@@ -4088,7 +4096,7 @@
         const verseLineH = 48;
         const verseBoxH = 62 + verseLines.length * verseLineH + 54;
 
-        const trimmedNote = includeNote && record.note ? record.note.trim() : '';
+        const trimmedNote = getShareNote(record);
         ctx.font = `400 22px ${fontSerif}`;
         const noteLines = trimmedNote ? wrapCJKText(ctx, trimmedNote, contentW - 44) : [];
         const noteLineH = 36;
@@ -4362,6 +4370,9 @@
     /**
      * 組裝分享至 LINE 或複製用的靈修打卡文字
      */
+    function getShareNote(record) {
+      return typeof record?.note === 'string' ? record.note.trim() : '';
+    }
     function buildShareText() {
       const pageData = BOOK_PAGES[currentDayIndex];
       const dateObj = getDateFromIndex(currentDayIndex);
@@ -4389,9 +4400,8 @@
       lines.push(`✦ 感動程度：${stars}`);
       lines.push(`❖ 背誦次數：${memText}`);
 
-      if (includeNote && record.note && record.note.trim()) {
-        lines.push(`✎ 心靈 SPA：${record.note.trim()}`);
-      }
+      const sharedNote = getShareNote(record);
+      if (sharedNote) lines.push(`✎ 心靈 SPA：${sharedNote}`);
 
       return lines.join('\n');
     }
@@ -4778,7 +4788,7 @@
           if (!confirm('此備份有 '+count+' 天完成紀錄、'+normalized.favorites.length+' 節收藏。確定取代目前資料？')) return;
           // 先驗證寫入成功，再更新記憶體，避免還原失敗而丟失當前資料。
           try { localStorage.setItem(DATA_KEY,JSON.stringify(normalized)); } catch(err) { throw new Error('無法寫入瀏覽器；目前紀錄未變更'); }
-          savedRecords=normalized.records; userProfile=normalized.profile; favorites=normalized.favorites; includeNote=normalized.includeNote;
+          savedRecords=normalized.records; userProfile=normalized.profile; favorites=normalized.favorites;
           personalStart=normalized.startDate; planConfigured=true; fontSize=normalized.fontSize; theme=normalized.theme; lastBackup=normalized.lastBackup; speechEnabled=normalized.speechEnabled;
           currentDayIndex=getTodayDayIndex(); applyAppearance();
           storageWarning=''; storageConflict=false; updateStorageStatus(); updateProfileUI(); renderCurrentDay(); closeTool(); showToast('備份已還原');
@@ -4990,7 +5000,6 @@
       document.getElementById('btn-close-tool').addEventListener('click',closeTool);
       toolModal.addEventListener('click',e=>{if(e.target===toolModal)closeTool();});
       document.getElementById('btn-skip-profile').addEventListener('click',closeProfileModal);
-      document.getElementById('include-note').addEventListener('change',e=>{includeNote=e.target.checked;saveAllRecords();});
       document.getElementById('btn-complete').addEventListener('click',()=>{
         const record=getCurrentRecord();
         if (!record.completed && !record.selectedVerseId) {showToast('請先選一節今日最有感動的金句。');elVerseList.scrollIntoView({block:'center',behavior:'smooth'});return;}
