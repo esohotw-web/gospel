@@ -1,5 +1,5 @@
 /* Change CACHE_VERSION whenever deploying a new app shell. */
-const CACHE_VERSION = '3.2.0';
+const CACHE_VERSION = '3.3.0';
 const PREFIX = 'handcopy-bible:' + self.registration.scope + ':';
 const CACHE = PREFIX + CACHE_VERSION;
 const ROOT = self.registration.scope;

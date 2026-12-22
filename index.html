@@ -1087,7 +1087,7 @@
     .form-input,.date-input { font-size:16px; min-width:0; max-width:100%; }
     .site-header { padding-top:env(safe-area-inset-top); }
     .main-container { padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); }
-    /* V3.2：預設折疊進階功能，保留原有六個工具及觸控尺寸。 */
+    /* V3.3：狀態資訊收納於進階選項，手機頂部導覽壓縮為單列圖示。 */
     .advanced-options { margin:0 0 12px; }
     .advanced-summary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:9px 14px; list-style:none; cursor:pointer; border:1px solid var(--stone-200); border-radius:999px; background:var(--paper); color:var(--stone-700); font-size:14px; font-weight:600; }
     .advanced-summary::-webkit-details-marker { display:none; }
@@ -1095,11 +1095,14 @@
     .advanced-options[open] .advanced-summary::after { transform:translateY(2px) rotate(225deg); }
     .advanced-summary:focus-visible { outline:2px solid var(--sage-600); outline-offset:3px; }
     .quick-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:8px 0 0; }
-    .advanced-options:not([open]) > .quick-tools { display:none; }
+    .advanced-options:not([open]) > .advanced-panel { display:none; }
+    .advanced-panel { padding:8px 2px 2px; }
     .quick-tools button { font-size:13px; white-space:normal; padding:7px; }
-    .plan-box { background:var(--parchment); padding:10px 12px; border-radius:12px; margin-bottom:10px; }
+    .plan-box { background:var(--parchment); padding:10px 12px; border-radius:12px; margin:10px 0 8px; }
     .plan-box .plan-notice { margin:0; font-size:13px; }
     .plan-box .btn-pill { margin-top:6px; }
+    .advanced-panel > .plan-notice,
+    .advanced-panel > .storage-status { display:block; margin:8px 2px; font-size:12px; line-height:1.6; }
     .notice-banner { padding:10px 12px; background:var(--gold-50); border:1px solid var(--gold-200); border-radius:12px; margin-bottom:10px; font-size:13px; line-height:1.6; }
     .notice-banner button { margin-top:6px; }
     .calendar-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0; }
@@ -1145,6 +1148,45 @@
     :root[data-theme="dark"] :is(.badge-day,.complete-button:not(.done),.btn-primary-gold) {color:#fff;background:#865b2e;}
     :root[data-theme="dark"] .btn-line {color:#fff;background:#08783d;}
     :root[data-theme="dark"] .storage-status.error {color:#ffb7ac;}
+
+    /* V3.3：手機頂部單列化，將個人、今日、日期目錄改為圖示操作。 */
+    @media (max-width:520px) {
+      .header-inner { flex-wrap:nowrap; gap:6px; padding:8px 10px; }
+      .brand { width:auto; flex:1 1 auto; min-width:0; gap:7px; }
+      .brand-icon { width:34px; height:34px; border-radius:10px; }
+      .brand-title { font-size:14px; letter-spacing:0; }
+      .brand-sub { display:none; }
+      .header-actions { width:auto; flex:0 0 auto; justify-content:flex-end; gap:4px; }
+      .header-actions > button { width:40px; min-width:40px; height:40px; min-height:40px; padding:0; justify-content:center; }
+      .btn-pill-profile { max-width:40px; min-width:40px; width:40px; padding:0; border-radius:50%; }
+      .btn-pill-profile span { display:none; }
+      .btn-pill-profile svg { width:18px; height:18px; }
+      #btn-today { font-size:0; gap:0; border-radius:50%; }
+      #btn-today .today-label { display:none; }
+      #btn-today svg { width:18px; height:18px; flex-shrink:0; }
+      #btn-open-index { width:40px; min-width:40px; height:40px; }
+      .main-container { padding-top:12px; }
+      .date-nav { min-height:56px; margin-bottom:10px; padding:5px 7px; gap:4px; }
+      .date-nav > div { flex:1 1 auto; min-width:0; display:flex; justify-content:center; }
+      .btn-day-nav { width:40px; min-width:40px; height:40px; min-height:40px; padding:0; justify-content:center; font-size:0; gap:0; }
+      .btn-day-nav span { display:none; }
+      .btn-day-nav svg { width:18px; height:18px; }
+      .date-input { width:100%; max-width:170px; min-width:0; padding:8px 4px; text-align:center; font-size:15px; }
+      .advanced-summary { min-height:42px; }
+    }
+    @media (max-width:360px) {
+      .header-inner { padding:7px 8px; gap:4px; }
+      .brand-icon { width:32px; height:32px; }
+      .brand-title { font-size:13px; }
+      .header-actions { gap:3px; }
+      .header-actions > button,
+      .btn-pill-profile,
+      #btn-open-index,
+      #btn-today { width:36px; min-width:36px; height:36px; min-height:36px; }
+      .date-nav { gap:2px; padding:4px; }
+      .btn-day-nav { width:36px; min-width:36px; height:36px; min-height:36px; }
+      .date-input { max-width:145px; font-size:14px; }
+    }
   </style>
 </head>
 <body>
@@ -1171,7 +1213,13 @@
           </svg>
           <span id="header-profile-label">設定姓名</span>
         </button>
-        <button id="btn-today" type="button" class="btn-pill">今日進度</button>
+        <button id="btn-today" type="button" class="btn-pill" aria-label="回到今日進度" title="回到今日進度">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 2v4m8-4v4M3 10h18M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="m8 15 2.2 2.2L16 12" />
+          </svg>
+          <span class="today-label">今日進度</span>
+        </button>
         <button id="btn-open-index" type="button" class="btn-icon-circle" aria-label="選擇日期與頁數" title="選擇日期與頁數">
           <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1185,7 +1233,7 @@
   <main class="main-container">
     <!-- 日期切換控制條 -->
     <div class="date-nav">
-      <button id="btn-prev-day" type="button" class="btn-day-nav">
+      <button id="btn-prev-day" type="button" class="btn-day-nav" aria-label="前一日" title="前一日">
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
@@ -1197,7 +1245,7 @@
         <input id="date-picker" type="date" min="2027-01-01" value="2027-01-01" class="date-input" />
       </div>
 
-      <button id="btn-next-day" type="button" class="btn-day-nav">
+      <button id="btn-next-day" type="button" class="btn-day-nav" aria-label="下一日" title="下一日">
         <span>下一日</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
@@ -1207,20 +1255,23 @@
 
     <details class="advanced-options" id="advanced-options">
       <summary class="advanced-summary">進階選項</summary>
-      <div class="quick-tools" aria-label="靈修工具">
-      <button type="button" id="btn-favorites" class="btn-pill">♡ 我的收藏 <span id="favorite-count">0</span></button>
-      <button type="button" id="btn-review" class="btn-pill">每月回顧</button>
-      <button type="button" id="btn-backup" class="btn-pill">備份與設定</button>
-      <button type="button" id="btn-calendar" class="btn-pill">完成日曆</button>
-      <button type="button" id="btn-practice" class="btn-pill">背誦練習</button>
-      <button type="button" id="btn-plan" class="btn-pill">起始日期</button>
+      <div class="advanced-panel">
+        <div class="quick-tools" aria-label="靈修工具">
+          <button type="button" id="btn-favorites" class="btn-pill">♡ 我的收藏 <span id="favorite-count">0</span></button>
+          <button type="button" id="btn-review" class="btn-pill">每月回顧</button>
+          <button type="button" id="btn-backup" class="btn-pill">備份與設定</button>
+          <button type="button" id="btn-calendar" class="btn-pill">完成日曆</button>
+          <button type="button" id="btn-practice" class="btn-pill">背誦練習</button>
+          <button type="button" id="btn-plan" class="btn-pill">起始日期</button>
+        </div>
+        <div class="plan-box"><p id="plan-notice" class="plan-notice"></p></div>
+        <p id="backup-reminder" class="plan-notice hidden">本月尚未提出備份下載。進入「備份與設定」保留一份完整紀錄。</p>
+        <p id="storage-status" class="storage-status" role="status">紀錄僅保存在此瀏覽器。</p>
       </div>
     </details>
     <div id="line-notice" class="notice-banner hidden">目前在 LINE 內開啟。建議使用右上角選單「用其他瀏覽器開啟」，固定使用 Safari 或 Chrome，避免兩個瀏覽環境的紀錄不同。</div>
     <div id="update-notice" class="notice-banner hidden" role="status">有新版本可使用。您的本機紀錄不會因正常更新而清除。<button type="button" id="btn-update" class="btn-pill">更新網頁</button></div>
-    <div class="plan-box"><p id="plan-notice" class="plan-notice"></p></div>
-    <p id="backup-reminder" class="plan-notice hidden">本月尚未提出備份下載。進入「備份與設定」保留一份完整紀錄。</p>
-    <p id="storage-status" class="storage-status" role="status">紀錄僅保存在此瀏覽器。</p>
+    <!-- 計畫狀態、備份提醒與本機儲存說明已整合至「進階選項」 -->
     <!-- 主靈修卡片區 -->
     <section id="devotional-card" class="devotional-card">
       <div class="card-accent-bar"></div>
@@ -1324,7 +1375,7 @@
         <span class="desktop-long">直接傳送文字到 LINE</span><span class="mobile-short">LINE 文字</span>
       </button>
     </div>
-    <p class="version-footer">V3.2 · 每日一頁，與主同行</p>
+    <p class="version-footer">V3.3 · 每日一頁，與主同行</p>
   </main>
 
   <!-- 首次進入 / 修改個人資料彈窗 -->
